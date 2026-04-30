@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L'Univers Café — Roue des Privilèges</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8c96a;
+      --gold-dark: #8a6520;
+      --bg: #0f0c06;
+      --bg2: #1a1208;
+      --bg3: #251a0a;
+      --text: #f2e8cc;
+      --text-muted: #a08840;
+      --text-dim: #5a4220;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    /* Grain texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.4;
+    }
+
+    /* Background radial glow */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201,168,76,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 110%, rgba(201,168,76,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ─── SCREENS ─── */
+    .screen {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 28px;
+    }
+    .screen.active { display: flex; }
+
+    /* ─── LOGO SVG ─── */
+    .logo-wrap {
+      margin-bottom: 6px;
+      animation: fadeDown 0.8s ease both;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── WELCOME ─── */
+    #screen-welcome {
+      justify-content: center;
+      text-align: center;
+      padding-top: 48px;
+      padding-bottom: 48px;
+    }
+
+    .ornament {
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 10px;
+      margin-bottom: 24px;
+      opacity: 0.7;
+      animation: fadeIn 1s 0.3s both;
+    }
+
+    .bar-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 40px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+      text-shadow: 0 0 60px rgba(201,168,76,0.25);
+      animation: fadeIn 0.8s 0.1s both;
+    }
+
+    .bar-sub {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px;
+      font-style: italic;
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+      animation: fadeIn 0.8s 0.2s both;
+    }
+
+    .bar-city {
+      font-size: 11px;
+      letter-spacing: 5px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      animation: fadeIn 0.8s 0.3s both;
+    }
+
+    .divider {
+      width: 100px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      margin: 0 auto 28px;
+    }
+
+    .welcome-text {
+      font-size: 20px;
+      font-weight: 300;
+      color: #ffffff;
+      line-height: 1.7;
+      margin-bottom: 10px;
+      animation: fadeIn 0.8s 0.4s both;
+    }
+
+    .welcome-sub {
+      font-size: 16px;
+      color: var(--text-muted);
+      line-height: 1.8;
+      margin-bottom: 14px;
+      animation: fadeIn 0.8s 0.5s both;
+    }
+
+    .welcome-highlight {
+      font-size: 18px;
+      color: #f5ecd0;
+      line-height: 1.9;
+      margin-bottom: 44px;
+      animation: fadeIn 0.8s 0.6s both;
+    }
+
+    .welcome-highlight span {
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn-gold {
+      background: linear-gradient(135deg, #9a7030 0%, #d4a955 40%, #c9a84c 60%, #9a7030 100%);
+      color: #0f0c06;
+      border: none;
+      padding: 17px 48px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 1px;
+      transition: filter 0.2s, transform 0.15s;
+      width: 100%;
+      max-width: 300px;
+      position: relative;
+      box-shadow: 0 4px 24px rgba(201,168,76,0.2);
+      animation: fadeIn 0.8s 0.7s both;
+    }
+    .btn-gold:hover { filter: brightness(1.12); }
+    .btn-gold:active { transform: scale(0.97); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid rgba(201,168,76,0.5);
+      padding: 16px 48px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 1px;
+      transition: all 0.2s;
+      width: 100%;
+      max-width: 300px;
+      margin-bottom: 16px;
+    }
+    .btn-outline:hover { background: rgba(201,168,76,0.07); border-color: var(--gold); }
+
+    .skip-link {
+      font-size: 13px;
+      color: var(--text-dim);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color 0.2s;
+      font-style: italic;
+    }
+    .skip-link:hover { color: var(--text-muted); }
+
+    /* ─── STEP DOTS ─── */
+    .steps {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 40px;
+      margin-top: 48px;
+    }
+    .step-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 1px solid var(--text-dim);
+      transition: all 0.3s;
+    }
+    .step-dot.active { background: var(--gold); border-color: var(--gold); }
+    .step-dot.done { background: var(--gold-dark); border-color: var(--gold-dark); }
+
+    /* ─── REVIEW SCREEN ─── */
+    #screen-review { justify-content: flex-start; text-align: center; }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .section-sub {
+      font-size: 16px;
+      color: var(--text-muted);
+      font-weight: 300;
+      line-height: 1.7;
+      margin-bottom: 32px;
+    }
+
+    .google-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(201,168,76,0.15);
+      border-radius: 4px;
+      padding: 24px 22px;
+      margin-bottom: 28px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .google-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .g-icon {
+      width: 26px; height: 26px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Arial', sans-serif;
+      font-size: 15px; font-weight: 700;
+      color: #4285F4;
+      flex-shrink: 0;
+    }
+
+    .google-label { font-size: 12px; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; }
+
+    .stars { display: flex; gap: 3px; margin-bottom: 10px; }
+    .star { font-size: 20px; color: var(--gold); }
+
+    .review-hint {
+      font-size: 14px;
+      color: var(--text-dim);
+      font-style: italic;
+      line-height: 1.6;
+    }
+
+    /* ─── WHEEL SCREEN ─── */
+    #screen-wheel {
+      justify-content: flex-start;
+      align-items: center;
+      padding-bottom: 48px;
+    }
+
+    .wheel-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .wheel-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .wheel-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 320px; height: 320px;
+      margin: 0 auto 20px;
+    }
+
+    #wheel-canvas {
+      border-radius: 50%;
+      display: block;
+      box-shadow:
+        0 0 0 3px var(--bg2),
+        0 0 0 6px rgba(201,168,76,0.25),
+        0 0 60px rgba(201,168,76,0.1);
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -20px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.8));
+    }
+
+    .wheel-center-btn {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f0d070, #b8893a);
+      box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px rgba(201,168,76,0.35);
+      z-index: 5;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      border: none;
+      transition: transform 0.2s;
+    }
+    .wheel-center-btn:hover { transform: translate(-50%, -50%) scale(1.1); }
+
+    .btn-spin {
+      background: linear-gradient(135deg, #9a7030 0%, #d4a955 40%, #c9a84c 60%, #9a7030 100%);
+      color: #0f0c06;
+      border: none;
+      padding: 16px 48px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 1px;
+      transition: filter 0.2s, transform 0.15s;
+      width: 100%;
+      max-width: 280px;
+      box-shadow: 0 4px 24px rgba(201,168,76,0.2);
+    }
+    .btn-spin:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+    .btn-spin:not(:disabled):hover { filter: brightness(1.12); }
+    .btn-spin:not(:disabled):active { transform: scale(0.97); }
+
+    .spin-note {
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    /* ─── RESULT SCREEN ─── */
+    #screen-result {
+      justify-content: center;
+      text-align: center;
+      padding-top: 48px;
+      padding-bottom: 48px;
+    }
+
+    .result-emoji {
+      font-size: 72px;
+      margin-bottom: 16px;
+      display: block;
+      animation: pop 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes pop {
+      from { transform: scale(0) rotate(-10deg); opacity: 0; }
+      to { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .result-eyebrow {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+      animation: fadeUp 0.5s 0.2s both;
+    }
+
+    .result-prize {
+      font-family: 'Playfair Display', serif;
+      font-size: 34px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      animation: fadeUp 0.5s 0.3s both;
+    }
+
+    .result-desc {
+      font-size: 17px;
+      color: var(--text-muted);
+      font-style: italic;
+      line-height: 1.7;
+      margin-bottom: 24px;
+      animation: fadeUp 0.5s 0.4s both;
+    }
+
+    .result-code-wrap {
+      animation: fadeUp 0.5s 0.5s both;
+    }
+
+    .result-code-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .result-code {
+      background: rgba(201,168,76,0.08);
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 3px;
+      padding: 14px 32px;
+      font-size: 28px;
+      letter-spacing: 8px;
+      color: var(--gold-light);
+      font-family: 'Playfair Display', serif;
+      margin: 0 auto 16px;
+      display: inline-block;
+    }
+
+    .result-note {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.7;
+      margin-bottom: 36px;
+      font-style: italic;
+      animation: fadeUp 0.5s 0.6s both;
+    }
+
+    .result-footer {
+      font-size: 15px;
+      color: var(--text-dim);
+      font-style: italic;
+      line-height: 1.8;
+      animation: fadeUp 0.5s 0.7s both;
+    }
+
+    .lost .result-prize { color: var(--text-dim); font-size: 24px; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 380px) {
+      .bar-name { font-size: 32px; }
+      .wheel-wrap { width: 290px; height: 290px; }
+      #wheel-canvas { width: 290px; height: 290px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 — WELCOME
+  ══════════════════════════════════════ -->
+  <div class="screen active" id="screen-welcome">
+
+    <!-- SVG LOGO -->
+    <div class="logo-wrap" style="margin-top: 52px;">
+      <svg width="160" height="160" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <!-- Outer circle -->
+        <circle cx="80" cy="80" r="76" fill="none" stroke="#c9a84c" stroke-width="1" opacity="0.5"/>
+        <circle cx="80" cy="80" r="70" fill="none" stroke="#c9a84c" stroke-width="0.4" opacity="0.3"/>
+        <!-- Inner decorative circle -->
+        <circle cx="80" cy="80" r="60" fill="rgba(201,168,76,0.04)" stroke="#c9a84c" stroke-width="0.6" opacity="0.4"/>
+        <!-- Top arc text path -->
+        <path id="topArc" d="M 20,80 A 60,60 0 0,1 140,80" fill="none"/>
+        <text font-family="Cormorant Garamond, serif" font-size="9.5" fill="#c9a84c" letter-spacing="3" opacity="0.85">
+          <textPath href="#topArc" startOffset="50%" text-anchor="middle">SPEAKEASY · COCKTAILS · NANTES</textPath>
+        </text>
+        <!-- Bottom arc text path -->
+        <path id="botArc" d="M 22,85 A 58,58 0 0,0 138,85" fill="none"/>
+        <text font-family="Cormorant Garamond, serif" font-size="8" fill="#c9a84c" letter-spacing="2.5" opacity="0.6">
+          <textPath href="#botArc" startOffset="50%" text-anchor="middle">✦ QUARTIER GRASLIN · EST. 1852 ✦</textPath>
+        </text>
+        <!-- Central U monogram -->
+        <text x="80" y="68" text-anchor="middle" font-family="Playfair Display, serif" font-size="42" font-weight="900" fill="#ffffff" opacity="0.95">U</text>
+        <!-- Decorative line under U -->
+        <line x1="56" y1="74" x2="104" y2="74" stroke="#c9a84c" stroke-width="0.8" opacity="0.6"/>
+        <!-- Sub text -->
+        <text x="80" y="88" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="9" fill="#c9a84c" letter-spacing="3" opacity="0.9">L'UNIVERS</text>
+        <text x="80" y="100" text-anchor="middle" font-family="Cormorant Garamond, serif" font-size="7.5" fill="#a08840" letter-spacing="2.5" opacity="0.7">CAFÉ</text>
+        <!-- Corner ornaments -->
+        <text x="80" y="118" text-anchor="middle" font-size="9" fill="#c9a84c" opacity="0.5">✦</text>
+      </svg>
+    </div>
+
+    <div class="ornament">— ✦ —</div>
+    <div class="bar-name">L'Univers Café</div>
+    <div class="bar-sub">Speakeasy</div>
+    <div class="bar-city">Nantes · Quartier Graslin</div>
+    <div class="divider"></div>
+
+    <p class="welcome-text">Bonsoir, cher client.</p>
+    <p class="welcome-sub">Votre présence ce soir nous honore.<br>Votre opinion est notre meilleure récompense.</p>
+    <p class="welcome-highlight">
+      Laissez-nous un avis Google,<br>
+      <span>tentez votre chance sur la roue</span><br>
+      et repartez avec un cadeau.
+    </p>
+
+    <button class="btn-gold" onclick="showScreen('screen-review')">Commencer &nbsp;✦</button>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 — GOOGLE REVIEW
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-review">
+    <div class="steps">
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+    </div>
+
+    <div class="section-title">Votre avis</div>
+    <p class="section-sub">
+      Un mot sur votre soirée à L'Univers Café.<br>
+      Honnête, sincère — c'est tout ce que nous demandons.
+    </p>
+
+    <div class="google-card">
+      <div class="google-header">
+        <div class="g-icon">G</div>
+        <span class="google-label">Google Reviews</span>
+      </div>
+      <div class="stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="review-hint">
+        "Partagez votre expérience — cocktails, ambiance, service… Votre témoignage aide d'autres Nantais à nous découvrir."
+      </p>
+    </div>
+
+    <button class="btn-outline" onclick="openGoogleReview()">Ouvrir Google Reviews &nbsp;↗</button>
+    <div class="divider"></div>
+    <p class="skip-link" onclick="showScreen('screen-wheel')">J'ai déjà laissé un avis — continuer vers la roue</p>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 — WHEEL
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-wheel">
+    <div class="steps">
+      <div class="step-dot done"></div>
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+    </div>
+
+    <div class="wheel-header">
+      <div class="wheel-title">La Roue des Privilèges</div>
+      <div class="wheel-sub">tournez &amp; découvrez votre cadeau</div>
+    </div>
+
+    <div class="wheel-wrap">
+      <svg class="wheel-pointer" width="34" height="30" viewBox="0 0 34 30">
+        <polygon points="17,30 2,2 32,2" fill="#c9a84c" stroke="rgba(15,12,6,0.8)" stroke-width="1.5"/>
+        <circle cx="17" cy="6" r="2.5" fill="#f0d878"/>
+      </svg>
+      <canvas id="wheel-canvas" width="320" height="320"></canvas>
+      <button class="wheel-center-btn" onclick="spinWheel()" aria-label="Tourner la roue">⚑</button>
+    </div>
+
+    <button class="btn-spin" id="btn-spin" onclick="spinWheel()">Tourner la roue</button>
+    <p class="spin-note">1 partie par client &nbsp;·&nbsp; Montrez le résultat au bar</p>
+  </div>
+
+
+  <!-- ══════════════════════════════════════
+       SCREEN 4 — RESULT
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-result">
+    <div id="result-content"></div>
+  </div>
+
+</div>
+
+<script>
+  // ─── CONFIG ───────────────────────────────────────────
+  // ⚠️  Remplacez par votre vrai Place ID Google Maps
+  const GOOGLE_REVIEW_URL = 'https://search.google.com/local/writereview?placeid=VOTRE_PLACE_ID_ICI';
+
+  // ─── LOTS ─────────────────────────────────────────────
+  // prob = probabilité d'apparition (ex: 1/1000 = une chance sur 1000)
+  const prizes = [
+    { label: "Bouteille de Champagne", emoji: "🍾", code: "CHAMP", prob: 1/1000, seg: "#f5e26a", txt: "#7a6800" },
+    { label: "Coupe de Champagne",     emoji: "🥂", code: "COUPE", prob: 1/200,  seg: "#e8d88a", txt: "#6a5800" },
+    { label: "Bouteille Rosé Corse",   emoji: "🌹", code: "ROSE",  prob: 1/300,  seg: "#f5b8c0", txt: "#8a2030" },
+    { label: "Spritz offert",          emoji: "🍊", code: "SPRTZ", prob: 1/100,  seg: "#f5c878", txt: "#7a4800" },
+    { label: "Mojito offert",          emoji: "🌿", code: "MOJT",  prob: 1/150,  seg: "#9ee0b8", txt: "#0a5030" },
+    { label: "Verre de Vin",           emoji: "🍷", code: "VIN",   prob: 1/50,   seg: "#c8789a", txt: "#5a1030" },
+    { label: "Rillettes Maison",       emoji: "🥩", code: "RILL",  prob: 1/40,   seg: "#d4a868", txt: "#5a3010" },
+    { label: "Bol de Pistaches",       emoji: "🫘", code: "PIST",  prob: 1/10,   seg: "#c8d878", txt: "#385000" },
+    { label: "Bol d'Olives",           emoji: "🫒", code: "OLIV",  prob: 1/20,   seg: "#a8c870", txt: "#284000" },
+    { label: "Shooter offert",         emoji: "🥃", code: "SHOT",  prob: 1/30,   seg: "#d8c890", txt: "#504000" },
+    { label: "Pas de chance…",         emoji: "🎩", code: null,    prob: null,   seg: "#2a2218", txt: "#c8b880" },
+  ];
+
+  // ─── TIRAGE ───────────────────────────────────────────
+  function draw() {
+    const r = Math.random();
+    let cum = 0;
+    for (let i = 0; i < prizes.length - 1; i++) {
+      cum += prizes[i].prob;
+      if (r < cum) return i;
+    }
+    return prizes.length - 1;
+  }
+
+  // ─── DESSIN DE LA ROUE ────────────────────────────────
+  const N = prizes.length;
+  const ARC = (2 * Math.PI) / N;
+  let rotation = 0;
+  let isSpinning = false;
+
+  function drawWheel(rot) {
+    const canvas = document.getElementById('wheel-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cx = W / 2, cy = H / 2, r = W / 2 - 2;
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < N; i++) {
+      const start = rot + i * ARC - Math.PI / 2;
+      const end = start + ARC;
+      const p = prizes[i];
+
+      // Segment fill
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = p.seg;
+      ctx.fill();
+      ctx.strokeStyle = '#0f0c06';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Text
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + ARC / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = p.txt;
+      ctx.font = `bold 10px 'Cormorant Garamond', serif`;
+
+      const words = p.label.split(' ');
+      const half = Math.ceil(words.length / 2);
+      const l1 = words.slice(0, half).join(' ');
+      const l2 = words.slice(half).join(' ');
+      if (l2) {
+        ctx.fillText(l1, r - 12, -4);
+        ctx.fillText(l2, r - 12, 9);
+      } else {
+        ctx.fillText(p.label, r - 12, 4);
+      }
+      ctx.restore();
+    }
+
+    // Center cover
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f0c06';
+    ctx.fill();
+  }
+
+  drawWheel(0);
+
+  // ─── SPIN ─────────────────────────────────────────────
+  function spinWheel() {
+    if (isSpinning) return;
+    isSpinning = true;
+    const btn = document.getElementById('btn-spin');
+    btn.disabled = true;
+    btn.textContent = 'En cours…';
+
+    const winIdx = draw();
+    // Align so the winning segment faces the pointer (top)
+    const segCenter = -winIdx * ARC - ARC / 2;
+    const spins = (5 + Math.floor(Math.random() * 5)) * 2 * Math.PI;
+    const target = rotation + spins + (segCenter - (rotation % (2 * Math.PI)));
+    const duration = 5000 + Math.random() * 2000;
+    const t0 = performance.now();
+    const r0 = rotation;
+
+    function ease(t) {
+      // Cubic ease-out
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function tick(now) {
+      const elapsed = now - t0;
+      const progress = Math.min(elapsed / duration, 1);
+      rotation = r0 + (target - r0) * ease(progress);
+      drawWheel(rotation);
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        rotation = target;
+        drawWheel(rotation);
+        setTimeout(() => showResult(winIdx), 700);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ─── RÉSULTAT ─────────────────────────────────────────
+  function showResult(idx) {
+    const p = prizes[idx];
+    const isLost = !p.code;
+    const el = document.getElementById('result-content');
+    const rand = Math.floor(Math.random() * 90000 + 10000);
+
+    el.innerHTML = `
+      <div class="${isLost ? 'lost' : ''}">
+        <span class="result-emoji">${p.emoji}</span>
+        <div class="result-eyebrow">${isLost ? 'Ce soir' : 'Félicitations !'}</div>
+        <div class="result-prize">${p.label}</div>
+        ${isLost
+          ? `<p class="result-desc">La chance vous sourira<br>une prochaine fois.<br>Revenez vite à L'Univers Café !</p>`
+          : `<p class="result-desc">Présentez ce code au barman<br>pour récupérer votre cadeau.</p>
+             <div class="result-code-wrap">
+               <p class="result-code-label">Votre code</p>
+               <div class="result-code">${p.code}-${rand}</div>
+             </div>
+             <p class="result-note">Valable ce soir uniquement &nbsp;·&nbsp; Non échangeable<br>Un cadeau par client &nbsp;·&nbsp; Non cumulable</p>`
+        }
+        <div class="divider" style="margin: 24px auto;"></div>
+        <p class="result-footer">
+          Merci pour votre confiance.<br>
+          À très bientôt à L'Univers Café.
+        </p>
+      </div>
+    `;
+    showScreen('screen-result');
+  }
+
+  // ─── NAVIGATION ───────────────────────────────────────
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openGoogleReview() {
+    window.open(GOOGLE_REVIEW_URL, '_blank');
+    setTimeout(() => showScreen('screen-wheel'), 1800);
+  }
+</script>
+</body>
+</html>
